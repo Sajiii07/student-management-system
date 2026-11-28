@@ -1,43 +1,104 @@
 package com.example.demo.controller;
 
-import com.example.demo.model.Student;
-import org.springframework.web.bind.annotation.*;
+import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.demo.model.Student;
+
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/students")
 public class StudentRestController {
 
-    private final List<Student> students = List.of(
-        new Student(101, "Arun", "CSE", "110128"),
-        new Student(102, "Priya", "IT", "110127"),
-        new Student(103, "Kumar", "ECE", "110128"),
-        new Student(104, "Divya", "CSE", "110129"),
-        new Student(105, "Rahul", "EEE", "110130")
-    );
+    private List<Student> students = new ArrayList<>();
 
-    @GetMapping("/students")
-    public List<Student> getStudents() {
+    public StudentRestController() {
+        students.add(new Student(102, "Priya", "IT", "110127"));
+        students.add(new Student(103, "Kumar", "ECE", "110128"));
+        students.add(new Student(104, "Divya", "CSE", "110129"));
+        students.add(new Student(105, "Rahul", "EEE", "110130"));
+    }
+
+    // 1. GET all students
+    @GetMapping
+    public List<Student> getAllStudents() {
         return students;
     }
 
-    @GetMapping("/student")
-    public Student getStudent(@RequestParam("id") int id) {
-        for (Student student : students) {
-            if (student.getId() == id) {
-                return student;
+    // 2. GET student by ID
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getStudentById(@PathVariable int id) {
+        for (Student s : students) {
+            if (s.getId() == id) {
+                return ResponseEntity.ok(s);
             }
         }
-        return null;
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with ID: " + id);
     }
 
-    @GetMapping("/students/{id}")
-    public Student getStudentById(@PathVariable("id") int id) {
-        for (Student student : students) {
-            if (student.getId() == id) {
-                return student;
+    // 3. POST single student (with duplicate ID check)
+    @PostMapping
+    public ResponseEntity<?> addStudent(@RequestBody Student newStudent) {
+        for (Student existing : students) {
+            if (existing.getId() == newStudent.getId()) {
+                return ResponseEntity
+                        .status(HttpStatus.CONFLICT)
+                        .body("Duplicate ID: " + newStudent.getId());
             }
         }
-        return null;
+        students.add(newStudent);
+        return ResponseEntity.ok(newStudent);
+    }
+
+    // 4. POST bulk students (with duplicate ID check)
+    @PostMapping("/bulk")
+    public ResponseEntity<?> addStudentsBulk(@RequestBody List<Student> newStudents) {
+        for (Student s : newStudents) {
+            for (Student existing : students) {
+                if (existing.getId() == s.getId()) {
+                    return ResponseEntity
+                            .status(HttpStatus.CONFLICT)
+                            .body("Duplicate ID: " + s.getId());
+                }
+            }
+        }
+        students.addAll(newStudents);
+        return ResponseEntity.ok(newStudents);
+    }
+
+    // 5. PUT update student by ID
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateStudent(@PathVariable int id, @RequestBody Student updatedStudent) {
+        for (Student s : students) {
+            if (s.getId() == id) {
+                s.setName(updatedStudent.getName());
+                s.setDepartment(updatedStudent.getDepartment());
+                s.setRollNumber(updatedStudent.getRollNumber());
+                return ResponseEntity.ok(s);
+            }
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with ID: " + id);
+    }
+
+    // 6. DELETE student by ID
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteStudent(@PathVariable int id) {
+        for (int i = 0; i < students.size(); i++) {
+            if (students.get(i).getId() == id) {
+                students.remove(i);
+                return ResponseEntity.ok("Deleted student with ID: " + id);
+            }
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with ID: " + id);
     }
 }
