@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.demo.model.Student;
@@ -23,10 +24,10 @@ public class StudentRestController {
     private List<Student> students = new ArrayList<>();
 
     public StudentRestController() {
-        students.add(new Student(102, "Priya", "IT", "110127"));
-        students.add(new Student(103, "Kumar", "ECE", "110128"));
-        students.add(new Student(104, "Divya", "CSE", "110129"));
-        students.add(new Student(105, "Rahul", "EEE", "110130"));
+        students.add(new Student(102, "Priya", "IT"));
+        students.add(new Student(103, "Kumar", "ECE"));
+        students.add(new Student(104, "Divya", "CSE"));
+        students.add(new Student(105, "Rahul", "EEE"));
     }
 
     // 1. GET all students
@@ -35,9 +36,20 @@ public class StudentRestController {
         return students;
     }
 
-    // 2. GET student by ID
+    // 2. GET student by ID (Path Variable)
     @GetMapping("/{id}")
     public ResponseEntity<?> getStudentById(@PathVariable int id) {
+        for (Student s : students) {
+            if (s.getId() == id) {
+                return ResponseEntity.ok(s);
+            }
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with ID: " + id);
+    }
+
+    // 2b. GET student by ID (Request Parameter: /api/students/search?id=102)
+    @GetMapping("/search")
+    public ResponseEntity<?> getStudentByParam(@RequestParam int id) {
         for (Student s : students) {
             if (s.getId() == id) {
                 return ResponseEntity.ok(s);
@@ -57,13 +69,19 @@ public class StudentRestController {
             }
         }
         students.add(newStudent);
-        return ResponseEntity.ok(newStudent);
+        return ResponseEntity.status(HttpStatus.CREATED).body(newStudent);
     }
 
-    // 4. POST bulk students (with duplicate ID check)
+    // 4. POST bulk students (checks duplicates against existing list AND within request)
     @PostMapping("/bulk")
     public ResponseEntity<?> addStudentsBulk(@RequestBody List<Student> newStudents) {
+        List<Integer> seenIds = new ArrayList<>();
         for (Student s : newStudents) {
+            if (seenIds.contains(s.getId())) {
+                return ResponseEntity
+                        .status(HttpStatus.CONFLICT)
+                        .body("Duplicate ID in request: " + s.getId());
+            }
             for (Student existing : students) {
                 if (existing.getId() == s.getId()) {
                     return ResponseEntity
@@ -71,9 +89,10 @@ public class StudentRestController {
                             .body("Duplicate ID: " + s.getId());
                 }
             }
+            seenIds.add(s.getId());
         }
         students.addAll(newStudents);
-        return ResponseEntity.ok(newStudents);
+        return ResponseEntity.status(HttpStatus.CREATED).body(newStudents);
     }
 
     // 5. PUT update student by ID
@@ -83,7 +102,6 @@ public class StudentRestController {
             if (s.getId() == id) {
                 s.setName(updatedStudent.getName());
                 s.setDepartment(updatedStudent.getDepartment());
-                s.setRollNumber(updatedStudent.getRollNumber());
                 return ResponseEntity.ok(s);
             }
         }
