@@ -24,10 +24,11 @@ public class StudentRestController {
     private List<Student> students = new ArrayList<>();
 
     public StudentRestController() {
-        students.add(new Student(102, "Priya", "IT"));
-        students.add(new Student(103, "Kumar", "ECE"));
-        students.add(new Student(104, "Divya", "CSE"));
-        students.add(new Student(105, "Rahul", "EEE"));
+        students.add(new Student(101, "Arun", "CSE", "CSE001"));
+        students.add(new Student(102, "Priya", "IT", "IT001"));
+        students.add(new Student(103, "Kumar", "ECE", "ECE001"));
+        students.add(new Student(104, "Divya", "CSE", "CSE002"));
+        students.add(new Student(105, "Rahul", "EEE", "EEE001"));
     }
 
     // 1. GET all students
@@ -36,7 +37,13 @@ public class StudentRestController {
         return students;
     }
 
-    // 2. GET student by ID (Path Variable)
+    // 2. GET all students via /bulk
+    @GetMapping("/bulk")
+    public List<Student> getStudentsBulk() {
+        return students;
+    }
+
+    // 3. GET student by ID (Path Variable)
     @GetMapping("/{id}")
     public ResponseEntity<?> getStudentById(@PathVariable int id) {
         for (Student s : students) {
@@ -47,7 +54,7 @@ public class StudentRestController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with ID: " + id);
     }
 
-    // 2b. GET student by ID (Request Parameter: /api/students/search?id=102)
+    // 4. GET student by ID (Request Parameter: /api/students/search?id=102)
     @GetMapping("/search")
     public ResponseEntity<?> getStudentByParam(@RequestParam int id) {
         for (Student s : students) {
@@ -58,7 +65,7 @@ public class StudentRestController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with ID: " + id);
     }
 
-    // 3. POST single student (with duplicate ID check)
+    // 5. POST single student (with duplicate ID check)
     @PostMapping
     public ResponseEntity<?> addStudent(@RequestBody Student newStudent) {
         for (Student existing : students) {
@@ -72,7 +79,7 @@ public class StudentRestController {
         return ResponseEntity.status(HttpStatus.CREATED).body(newStudent);
     }
 
-    // 4. POST bulk students (checks duplicates against existing list AND within request)
+    // 6. POST bulk students (checks duplicates against existing list AND within request)
     @PostMapping("/bulk")
     public ResponseEntity<?> addStudentsBulk(@RequestBody List<Student> newStudents) {
         List<Integer> seenIds = new ArrayList<>();
@@ -95,20 +102,21 @@ public class StudentRestController {
         return ResponseEntity.status(HttpStatus.CREATED).body(newStudents);
     }
 
-    // 5. PUT update student by ID
+    // 7. PUT update student by ID
     @PutMapping("/{id}")
     public ResponseEntity<?> updateStudent(@PathVariable int id, @RequestBody Student updatedStudent) {
         for (Student s : students) {
             if (s.getId() == id) {
                 s.setName(updatedStudent.getName());
                 s.setDepartment(updatedStudent.getDepartment());
+                s.setRollNumber(updatedStudent.getRollNumber());
                 return ResponseEntity.ok(s);
             }
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with ID: " + id);
     }
 
-    // 6. DELETE student by ID
+    // 8. DELETE single student by ID
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteStudent(@PathVariable int id) {
         for (int i = 0; i < students.size(); i++) {
@@ -118,5 +126,22 @@ public class StudentRestController {
             }
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Student not found with ID: " + id);
+    }
+
+    // 9. DELETE multiple students via query parameter (?ids=102,103)
+    @DeleteMapping("/bulk")
+    public ResponseEntity<?> deleteStudents(@RequestParam("ids") List<Integer> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body("Student IDs cannot be empty");
+        }
+        boolean removed = students.removeIf(
+            student -> ids.contains(student.getId())
+        );
+        if (!removed) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("No matching students found");
+        }
+        return ResponseEntity.noContent().build();
     }
 }
