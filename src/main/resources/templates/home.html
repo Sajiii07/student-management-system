@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html xmlns:th="http://thymeleaf.org">
 <head>
-    <title>Home Page</title>
+    <title th:text="${title}">Home Page</title>
 </head>
 <body>
-    <h1>Student Management System</h1>
-    <p>Welcome to Spring Boot MVC</p>
-    <h2 th:text="${name}">Name</h2>
+    <h1 th:text="${title}">Student Management System</h1>
+    <p th:text="${message}">Welcome to Spring Boot MVC</p>
+    <h2 th:text="${studentName}">Name</h2>
 </body>
 </html>
