@@ -30,4 +30,14 @@ public class StudentRestController {
         }
         return null;
     }
+
+    @GetMapping("/students/{id}")
+    public Student getStudentById(@PathVariable("id") int id) {
+        for (Student student : students) {
+            if (student.getId() == id) {
+                return student;
+            }
+        }
+        return null;
+    }
 }
